@@ -10,7 +10,7 @@ import qrcode
 from PIL import Image, ImageDraw, ImageFont
 from django.conf import settings
 
-SITE_URL = 'https://pandoraaward8th-1.onrender.com'
+SITE_URL = 'https://pandoraaward8th.onrender.com'
 
 # ── Ticket physical dimensions ───────────────────────────────────────────────
 # Full ticket : 8.0 × 3.0 inches at ~209 DPI  (new poster images are 1670×941 px)

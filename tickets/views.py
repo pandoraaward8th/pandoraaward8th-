@@ -434,9 +434,12 @@ def verify_search(request):
     # Try serial number (SP-001, VIP-001, REG-001, TBL-001)
     # Find all named tickets of matching type ordered by id, return the nth one
     import re as _re
-    serial_match = _re.match(r'^(SP|VIP|REG|TBL)-(\d{1,3})$', query.upper())
+    serial_match = _re.match(r'^(SP|SR|VIP|REG|TBL)-(\d{1,3})$', query.upper())
     if serial_match:
         prefix = serial_match.group(1)
+        # SR is alias for SP
+        if prefix == 'SR':
+            prefix = 'SP'
         pos    = int(serial_match.group(2))
         type_map = {
             'SP':  'Special Guest Seat',

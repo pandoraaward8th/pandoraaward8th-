@@ -431,6 +431,31 @@ def verify_search(request):
         _log_verify(ticket, request.user, ip, query)
         return _render_ticket_result(request, ticket)
 
+    # Try serial number (SP-001, VIP-001, REG-001, TBL-001)
+    # Find all named tickets of matching type ordered by id, return the nth one
+    import re as _re
+    serial_match = _re.match(r'^(SP|VIP|REG|TBL)-(\d{1,3})$', query.upper())
+    if serial_match:
+        prefix = serial_match.group(1)
+        pos    = int(serial_match.group(2))
+        type_map = {
+            'SP':  'Special Guest Seat',
+            'VIP': 'VIP',
+            'REG': 'Regular',
+            'TBL': 'Table of Ten',
+        }
+        tname = type_map.get(prefix)
+        if tname:
+            tickets_qs = Ticket.objects.filter(
+                ticket_type__name=tname,
+                is_complimentary=False
+            ).exclude(guest__full_name='Pandora Guest').order_by('id')
+            ticket_list = list(tickets_qs)
+            if 0 < pos <= len(ticket_list):
+                ticket = ticket_list[pos - 1]
+                _log_verify(ticket, request.user, ip, f"Serial: {query}")
+                return _render_ticket_result(request, ticket)
+
     # Try phone number
     guests = Guest.objects.filter(phone_number__icontains=query).prefetch_related('tickets')
     if guests.exists():

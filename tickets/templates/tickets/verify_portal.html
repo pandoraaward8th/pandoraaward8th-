@@ -34,15 +34,15 @@
       {% endif %}
     </div>
 
-    <!-- Option 1: Ticket number or phone -->
+    <!-- Option 1: Ticket number, serial or phone -->
     <form method="post" action="{% url 'verify_search' %}">
       {% csrf_token %}
       <label style="text-align:center;display:block;color:var(--gold-light);margin-bottom:0.5rem;">
-        Enter Ticket Number or Phone Number
+        Enter Ticket Number, Serial or Phone
       </label>
       <div class="verify-input-group">
         <input type="text" name="query" id="verify-query"
-               placeholder="e.g. PDR26-X7K92M or 08012345678"
+               placeholder="SP-001 · VIP-001 · REG-001 · TBL-001 · Phone"
                autocomplete="off" autocorrect="off" autocapitalize="characters"
                style="font-size:1.05rem;padding:0.85rem 1rem;letter-spacing:1px;">
         <button type="submit" class="btn-gold" style="padding:0.85rem 1.4rem;">

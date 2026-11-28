@@ -111,7 +111,7 @@ TICKET_REGISTER = [
 ]
 
 # ── Config ────────────────────────────────────────────────────────────────────
-SITE_URL = 'https://pandoraaward8th.onrender.com'
+SITE_URL = 'https://pandoraawards8th.ink'
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 IMG_DIR  = os.path.join(BASE_DIR, 'static', 'img')
 OUT_DIR  = os.path.join(BASE_DIR, 'Named_Tickets')

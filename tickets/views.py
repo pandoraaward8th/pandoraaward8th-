@@ -86,21 +86,17 @@ def dashboard(request):
 
     pre_reg        = real_tickets().filter(guest__registration_source='PRE_REGISTERED').count()
     walk_in        = real_tickets().filter(guest__registration_source='WALK_IN').count()
-    verified       = real_tickets().filter(status='VERIFIED').count()
-    checked_in     = real_tickets().filter(status='USED').count()
-    not_checked_in = real_tickets().filter(status='ACTIVE').count()
-    cancelled      = real_tickets().filter(status='CANCELLED').count()
+    # verified, checked_in, not_checked_in include ALL tickets (plain + named)
+    all_tickets    = Ticket.objects.exclude(is_complimentary=True)
+    verified       = all_tickets.filter(status='VERIFIED').count()
+    checked_in     = all_tickets.filter(status='USED').count()
+    not_checked_in = all_tickets.filter(status='ACTIVE').count()
+    cancelled      = all_tickets.filter(status='CANCELLED').count()
 
-    # Breakdown by ticket type — NAMED tickets only (excludes plain placeholder, excludes complimentary)
-    # Regular excluded — all Regular tickets are plain (no names)
-    COUNTED_TYPES = ['VIP', 'Table of Ten', 'Special Guest Seat']
-    if plain_placeholder:
-        breakdown_filter_total = Q(tickets__is_complimentary=False) & ~Q(tickets__guest=plain_placeholder)
-        breakdown_filter_used  = Q(tickets__status='USED') & Q(tickets__is_complimentary=False) & ~Q(tickets__guest=plain_placeholder)
-    else:
-        breakdown_filter_total = Q(tickets__is_complimentary=False)
-        breakdown_filter_used  = Q(tickets__status='USED') & Q(tickets__is_complimentary=False)
-
+    # Breakdown — show ALL tickets per type including plain
+    COUNTED_TYPES = ['Regular', 'VIP', 'Table of Ten', 'Special Guest Seat']
+    breakdown_filter_total = Q(tickets__is_complimentary=False)
+    breakdown_filter_used  = Q(tickets__status='USED') & Q(tickets__is_complimentary=False)
     breakdown = (
         TicketType.objects.filter(active=True, name__in=COUNTED_TYPES)
         .annotate(

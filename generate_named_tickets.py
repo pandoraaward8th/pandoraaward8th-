@@ -111,7 +111,7 @@ TICKET_REGISTER = [
 ]
 
 # ── Config ────────────────────────────────────────────────────────────────────
-SITE_URL = 'https://pandoraaward8th.onrender.com'
+SITE_URL = 'https://pandoraaward8th-1.onrender.com'
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 IMG_DIR  = os.path.join(BASE_DIR, 'static', 'img')
 OUT_DIR  = os.path.join(BASE_DIR, 'Named_Tickets')
@@ -119,12 +119,18 @@ ZIP_PATH = os.path.join(BASE_DIR, 'Named_Tickets.zip')
 
 TYPE_CONFIG = {
     'Special Guest Seat': {
-        'bg':          'Pandora Awards SPecial guestTicket Poster.png',
-        'qr_cx_pct':   0.870, 'qr_cy_pct': 0.607,
-        'qr_w_pct':    0.1384,'qr_h_pct':  0.2140,
-        'cover_color': (4, 21, 2),
-        'name_color':  (209, 153, 53, 255),   # exact gold from Special Guest ticket
-        'folder':      'Special_Guest',
+        'bg':            'Pandora Awards SPecial guestTicket Poster  .jpeg',
+        'qr_x':          1021,
+        'qr_y':          280,
+        'qr_w':          190,
+        'qr_h':          170,
+        'qr_cover_pad':  12,
+        'cover_color':   (2, 50, 2),
+        'name_cover_color': (0, 0, 0),   # black — matches TICKET HOLDER bar
+        'name_color':    (209, 153, 53, 255),
+        'folder':        'Special_Guest',
+        'name_x1_pct':   0.08, 'name_y1_pct': 0.790,
+        'name_x2_pct':   0.70, 'name_y2_pct': 0.930,
     },
     'VIP': {
         'bg':          'VIP.jpeg',
@@ -200,14 +206,14 @@ def metallic_gold_layers(ticket_type):
         ]
 
 SERIAL_PREFIX = {
-    'Special Guest Seat': 'SP',
+    'Special Guest Seat': 'SR',
     'VIP':                'VIP',
     'Table of Ten':       'TBL',
 }
 
 # Serial y position per type (from top of image)
 SERIAL_Y = {
-    'Special Guest Seat': 0.870,
+    'Special Guest Seat': 0.845,
     'VIP':                0.835,
     'Table of Ten':       0.870,
 }
@@ -232,22 +238,44 @@ def make_named_ticket(guest_name, ticket_type, qr_token, serial=''):
     bg_path = os.path.join(IMG_DIR, cfg['bg'])
     bg      = Image.open(bg_path).convert('RGBA')
     w, h    = bg.size
+    draw    = ImageDraw.Draw(bg)
 
     # ── QR code ──────────────────────────────────────────────────────────
-    qr_size = int(min(w * cfg['qr_w_pct'], h * cfg['qr_h_pct']))
-    qr_cx   = int(w * cfg['qr_cx_pct'])
-    qr_cy   = int(h * cfg['qr_cy_pct'])
-    bg.paste(make_qr(qr_token, qr_size),
-             (qr_cx - qr_size // 2, qr_cy - qr_size // 2))
-
-    draw = ImageDraw.Draw(bg)
+    # Special Guest uses exact pixel coords; others use percentage-based
+    if 'qr_x' in cfg:
+        qr_w_px = cfg['qr_w']
+        qr_h_px = cfg['qr_h']
+        qr_x    = cfg['qr_x']
+        qr_y    = cfg['qr_y']
+        pad     = cfg.get('qr_cover_pad', 10)
+        cr, cg, cb = cfg['cover_color']
+        draw.rectangle([qr_x-pad, qr_y-pad, qr_x+qr_w_px+pad, qr_y+qr_h_px+pad],
+                       fill=(cr, cg, cb, 255))
+        qr_img = make_qr(qr_token, qr_w_px)
+        qr_img = qr_img.resize((qr_w_px, qr_h_px), Image.LANCZOS)
+        bg.paste(qr_img, (qr_x, qr_y))
+    else:
+        qr_size = int(min(w * cfg['qr_w_pct'], h * cfg['qr_h_pct']))
+        qr_cx   = int(w * cfg['qr_cx_pct'])
+        qr_cy   = int(h * cfg['qr_cy_pct'])
+        bg.paste(make_qr(qr_token, qr_size),
+                 (qr_cx - qr_size // 2, qr_cy - qr_size // 2))
 
     # ── Cover TICKET HOLDER strip ────────────────────────────────────────
-    strip_x1 = int(w * 0.07)
-    strip_y1 = int(h * 0.818)
-    strip_x2 = int(w * 0.735)
-    strip_y2 = int(h * 0.920)
-    cr, cg, cb = cfg['cover_color']
+    if 'name_x1_pct' in cfg:
+        strip_x1 = int(w * cfg['name_x1_pct'])
+        strip_y1 = int(h * cfg['name_y1_pct'])
+        strip_x2 = int(w * cfg['name_x2_pct'])
+        strip_y2 = int(h * cfg['name_y2_pct'])
+        # For Special Guest use name_cover_color if set, else sample from image
+        name_cover = cfg.get('name_cover_color', cfg['cover_color'])
+    else:
+        strip_x1 = int(w * 0.07)
+        strip_y1 = int(h * 0.818)
+        strip_x2 = int(w * 0.735)
+        strip_y2 = int(h * 0.920)
+        name_cover = cfg['cover_color']
+    cr, cg, cb = name_cover
     draw.rectangle([strip_x1, strip_y1, strip_x2, strip_y2],
                    fill=(cr, cg, cb, 255))
 
@@ -275,8 +303,13 @@ def make_named_ticket(guest_name, ticket_type, qr_token, serial=''):
     if serial:
         stub_x1  = int(w * 0.755)
         stub_cx  = (stub_x1 + w) // 2
-        ser_y    = int(h * SERIAL_Y[ticket_type])
-        ser_size = int(h * 0.052)
+        # Special Guest uses exact pixel y for serial
+        if ticket_type == 'Special Guest Seat':
+            ser_y    = int(h * 0.880)
+            ser_size = int(h * 0.065)
+        else:
+            ser_y    = int(h * SERIAL_Y[ticket_type])
+            ser_size = int(h * 0.052)
         ser_font = get_font(ser_size)
         ser_bbox = draw.textbbox((0, 0), serial, font=ser_font)
         ser_w    = ser_bbox[2] - ser_bbox[0]

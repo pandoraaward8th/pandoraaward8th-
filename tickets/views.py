@@ -446,10 +446,11 @@ def verify_search(request):
         }
         tname = type_map.get(prefix)
         if tname:
+            # REG and plain VIP/TBL tickets are linked to Pandora Guest — include them all
             tickets_qs = Ticket.objects.filter(
                 ticket_type__name=tname,
                 is_complimentary=False
-            ).exclude(guest__full_name='Pandora Guest').order_by('id')
+            ).order_by('id')
             ticket_list = list(tickets_qs)
             if 0 < pos <= len(ticket_list):
                 ticket = ticket_list[pos - 1]

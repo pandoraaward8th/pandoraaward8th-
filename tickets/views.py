@@ -80,9 +80,9 @@ def dashboard(request):
             qs = qs.exclude(guest=plain_placeholder)
         return qs
 
-    plain_total    = Ticket.objects.filter(guest=plain_placeholder).count() if plain_placeholder else 0
-    named_total    = real_tickets().count()   # real named guests only
-    total          = named_total + plain_total  # grand total shown on dashboard
+    plain_total    = Ticket.objects.filter(is_complimentary=False).filter(guest=plain_placeholder).count() if plain_placeholder else 0
+    named_total    = real_tickets().count()
+    total          = Ticket.objects.filter(is_complimentary=False).count()  # ALL non-complimentary tickets
 
     pre_reg        = real_tickets().filter(guest__registration_source='PRE_REGISTERED').count()
     walk_in        = real_tickets().filter(guest__registration_source='WALK_IN').count()
